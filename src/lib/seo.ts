@@ -78,6 +78,39 @@ export function buildPageMetadata(
   };
 }
 
+/**
+ * Converts admin-entered hours such as "Mon – Fri: 7:30 AM – 11:00 PM" into schema.org
+ * OpeningHoursSpecification entries. Lines that cannot be parsed are skipped.
+ */
+function buildOpeningHoursSpecification(lines: string[]) {
+  const dayCodes: Array<[RegExp, string[]]> = [
+    [/mon\s*[-–]\s*fri/i, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]],
+    [/mon\s*[-–]\s*sat/i, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]],
+    [/sun/i, ["Sunday"]],
+    [/sat/i, ["Saturday"]],
+    [/daily|every day|7 days/i, ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]],
+  ];
+  const to24 = (h: string, m: string, ap: string) => {
+    let hour = Number(h) % 12;
+    if (ap.toUpperCase() === "PM") hour += 12;
+    return `${String(hour).padStart(2, "0")}:${m}`;
+  };
+  const out: Array<Record<string, unknown>> = [];
+  for (const line of lines) {
+    const times = [...line.matchAll(/(\d{1,2}):(\d{2})\s*(AM|PM)/gi)];
+    if (times.length < 2) continue;
+    const days = dayCodes.find(([re]) => re.test(line))?.[1];
+    if (!days) continue;
+    out.push({
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: days,
+      opens: to24(times[0][1], times[0][2], times[0][3]),
+      closes: to24(times[1][1], times[1][2], times[1][3]),
+    });
+  }
+  return out;
+}
+
 export function buildMedicalClinicJsonLd(settings: SiteSettings) {
   const sameAs = [
     settings.facebook_url,
@@ -100,11 +133,12 @@ export function buildMedicalClinicJsonLd(settings: SiteSettings) {
       streetAddress: settings.address_line,
       addressLocality: settings.city_state_zip,
     },
-    openingHours: [
+    logo: `${getSiteBaseUrl()}/images/rdc-logo.png`,
+    openingHoursSpecification: buildOpeningHoursSpecification([
       settings.working_hours_weekdays,
       settings.working_hours_saturday,
       settings.working_hours_sunday,
-    ],
+    ]),
     sameAs,
   };
 }

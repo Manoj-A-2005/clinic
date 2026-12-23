@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionAdmin } from "@/lib/auth";
 import { deleteDoctor, updateDoctor } from "@/lib/db";
 import { doctorSchema } from "@/lib/validators";
+import { readJsonBody } from "@/lib/http";
 
 export async function PATCH(
   request: NextRequest,
@@ -13,7 +14,7 @@ export async function PATCH(
   }
 
   const { id } = await context.params;
-  const body = await request.json();
+  const body = await readJsonBody(request);
   const parsed = doctorSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(

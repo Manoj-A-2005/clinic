@@ -1,0 +1,9 @@
+# IP-only mode (no domain yet): plain HTTP on port 80.
+# Use: docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.ip.yml up -d --build
+# Remove this override once a domain is pointed at the server.
+services:
+  caddy:
+    volumes:
+      - ./deploy/Caddyfile.ip:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config

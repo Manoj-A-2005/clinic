@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionAdmin } from "@/lib/auth";
 import { createDepartment, getDepartments } from "@/lib/db";
 import { departmentSchema } from "@/lib/validators";
+import { readJsonBody } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await request.json();
+  const body = await readJsonBody(request);
   const parsed = departmentSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(

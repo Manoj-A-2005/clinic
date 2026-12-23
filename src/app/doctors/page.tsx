@@ -1,3 +1,5 @@
+import { getPageTextFn } from "@/lib/page-text-server";
+import { DoctorPhoto } from "@/components/DoctorPhoto";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarCheck, Clock, GraduationCap } from "lucide-react";
@@ -8,8 +10,9 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = getSiteSettings();
+  const tx = getPageTextFn(settings);
   return buildPageMetadata(settings, {
-    title: "Doctors & Medical Team",
+    title: tx("doctors.title"),
     description: `Meet our experienced physicians and specialists at ${settings.clinic_name} and book your consultation online.`,
     path: "/doctors",
   });
@@ -23,6 +26,7 @@ export default async function DoctorsPage({
   const params = await searchParams;
   const selectedDeptId = params.departmentId ? Number(params.departmentId) : undefined;
   const settings = getSiteSettings();
+  const tx = getPageTextFn(settings);
   const departments = getDepartments(true);
   const doctors = getDoctors(true, selectedDeptId);
 
@@ -35,10 +39,10 @@ export default async function DoctorsPage({
               Medical Team
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
-              Our Doctors & Clinical Specialists
+              {tx("doctors.heading")}
             </h1>
             <p className="text-base sm:text-lg text-slate-600">
-              Board-certified doctors dedicated to clear communication, accurate diagnosis, and compassionate care.
+              {tx("doctors.intro")}
             </p>
           </div>
 
@@ -75,7 +79,7 @@ export default async function DoctorsPage({
         {doctors.length === 0 ? (
           <div className="rounded-3xl bg-slate-50 border border-slate-200 p-10 text-center space-y-3">
             <p className="text-lg font-semibold text-slate-800">
-              No doctors listed in this department yet.
+              {tx("doctors.empty")}
             </p>
             <Link
               href="/doctors"
@@ -93,8 +97,9 @@ export default async function DoctorsPage({
               >
                 <div>
                   <div className="aspect-[4/3] bg-brand-50 overflow-hidden relative">
-                    <img
+                    <DoctorPhoto
                       src={doc.photo_url}
+                      name={doc.name}
                       alt={doc.name}
                       className="w-full h-full object-cover object-top"
                     />

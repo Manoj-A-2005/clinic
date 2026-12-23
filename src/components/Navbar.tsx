@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
@@ -79,18 +80,14 @@ export function Navbar({ settings }: { settings: SiteSettings }) {
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3 flex items-center justify-between gap-4"
       >
         <Link href="/" className="flex items-center gap-3 group shrink-0">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-brand-600 to-mint-500 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              className="h-5 w-5"
-              aria-hidden="true"
-            >
-              <path d="M12 5v14M5 12h14" strokeLinecap="round" />
-            </svg>
-          </div>
+          <Image
+            src="/images/rdc-logo.png"
+            alt=""
+            width={443}
+            height={177}
+            className="h-11 w-auto shrink-0 group-hover:scale-105 transition-transform"
+            priority
+          />
           <div className="leading-tight">
             <span className="block font-bold text-lg text-slate-900 tracking-tight">
               {settings.logo_text || settings.clinic_name}

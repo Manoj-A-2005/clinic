@@ -1,12 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck } from "lucide-react";
 
+/**
+ * Returns the admin page to open after login. Only same-site /admin paths are
+ * allowed (the middleware sets ?redirect=<path>), which prevents open redirects.
+ */
+function getSafeRedirect(): string {
+  if (typeof window === "undefined") return "/admin";
+  const value = new URLSearchParams(window.location.search).get("redirect");
+  if (
+    value &&
+    value.startsWith("/admin") &&
+    !value.startsWith("/admin/login") &&
+    !value.startsWith("//") &&
+    !value.includes("\\")
+  ) {
+    return value;
+  }
+  return "/admin";
+}
+
 export default function AdminLoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -15,9 +32,11 @@ export default function AdminLoginPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading) return;
     setError(null);
     setLoading(true);
 
+    let navigating = false;
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
@@ -25,18 +44,22 @@ export default function AdminLoginPage() {
         body: JSON.stringify({ email, password }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({} as { error?: string }));
       if (!res.ok) {
         setError(data.error || "Invalid credentials");
         return;
       }
 
-      router.push("/admin");
-      router.refresh();
+      // Keep the spinner on while the browser loads the dashboard. A full
+      // navigation (instead of router.push) guarantees the new session cookie
+      // is sent with the request and the dashboard is not served from a stale
+      // client cache.
+      navigating = true;
+      window.location.replace(getSafeRedirect());
     } catch {
       setError("Network error while signing in. Please try again.");
     } finally {
-      setLoading(false);
+      if (!navigating) setLoading(false);
     }
   }
 
@@ -91,7 +114,7 @@ export default function AdminLoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@ramdevclinic.in"
+                  placeholder="Enter your email"
                   className="w-full rounded-xl border border-slate-300 pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                 />
               </div>
@@ -146,15 +169,6 @@ export default function AdminLoginPage() {
             </button>
           </form>
 
-          <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 text-xs text-slate-600 space-y-1">
-            <p className="font-semibold text-slate-800">Default Seeded Admin:</p>
-            <p>
-              Email: <code className="text-brand-700 font-semibold">admin@ramdevclinic.in</code>
-            </p>
-            <p>
-              Password: <code className="text-brand-700 font-semibold">Admin@12345</code>
-            </p>
-          </div>
         </div>
       </div>
     </div>

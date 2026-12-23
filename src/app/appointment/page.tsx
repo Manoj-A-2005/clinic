@@ -1,3 +1,4 @@
+import { getPageTextFn } from "@/lib/page-text-server";
 import type { Metadata } from "next";
 import { Clock, MessageCircle, PhoneCall, ShieldCheck } from "lucide-react";
 import { getDepartments, getDoctors, getSiteSettings } from "@/lib/db";
@@ -8,8 +9,9 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = getSiteSettings();
+  const tx = getPageTextFn(settings);
   return buildPageMetadata(settings, {
-    title: "Book Doctor Appointment Online",
+    title: tx("appointment.title"),
     description: `Schedule an appointment with specialists at ${settings.clinic_name}. Fast confirmation, minimal wait times, and confidential patient care.`,
     path: "/appointment",
   });
@@ -27,6 +29,8 @@ export default async function AppointmentPage({
   const initialDoctorId = params.doctorId ? Number(params.doctorId) : undefined;
 
   const settings = getSiteSettings();
+
+  const tx = getPageTextFn(settings);
   const departments = getDepartments(true);
   const doctors = getDoctors(true);
 
@@ -35,13 +39,13 @@ export default async function AppointmentPage({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="max-w-2xl space-y-3">
           <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-semibold bg-brand-100 text-brand-800">
-            Online Scheduling
+            {tx("appointment.eyebrow")}
           </span>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-            Book Your Medical Appointment
+            {tx("appointment.heading")}
           </h1>
           <p className="text-slate-600">
-            Select your department, preferred doctor, and date. Our care coordinator will confirm your visit promptly.
+            {tx("appointment.intro")}
           </p>
         </div>
 
@@ -79,10 +83,10 @@ export default async function AppointmentPage({
             <div className="rounded-3xl bg-rose-50 border border-rose-200 p-6 space-y-3">
               <div className="flex items-center gap-2 text-rose-700 font-bold text-sm">
                 <PhoneCall className="h-4 w-4" />
-                Emergency Medical Attention?
+                {tx("appointment.emergency_heading")}
               </div>
               <p className="text-xs text-rose-900/80 leading-relaxed">
-                For chest pain, severe trauma, or urgent symptoms, please call our 24/7 emergency desk directly instead of waiting for an online slot.
+                {tx("appointment.emergency_text")}
               </p>
               <a
                 href={`tel:${settings.emergency_phone.replace(/[^\d+]/g, "")}`}
@@ -95,10 +99,10 @@ export default async function AppointmentPage({
             <div className="rounded-3xl bg-brand-900 text-white p-6 space-y-4">
               <div className="flex items-center gap-2 text-mint-300 text-xs font-bold uppercase tracking-wider">
                 <ShieldCheck className="h-4 w-4" />
-                Patient Privacy Protected
+                {tx("appointment.privacy_heading")}
               </div>
               <p className="text-sm text-brand-100 leading-relaxed">
-                Your medical details are never shared publicly and are accessible only to authorized clinic staff.
+                {tx("appointment.privacy_text")}
               </p>
               <a
                 href={getWhatsAppUrl(

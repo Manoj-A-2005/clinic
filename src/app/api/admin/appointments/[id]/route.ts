@@ -6,6 +6,7 @@ import {
   updateAppointmentStatus,
 } from "@/lib/db";
 import { appointmentStatusSchema } from "@/lib/validators";
+import { readJsonBody } from "@/lib/http";
 
 export async function GET(
   _request: NextRequest,
@@ -34,7 +35,7 @@ export async function PATCH(
   }
 
   const { id } = await context.params;
-  const body = await request.json();
+  const body = await readJsonBody(request);
   const parsed = appointmentStatusSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(

@@ -1,10 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAppointment } from "@/lib/db";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { appointmentCreateSchema } from "@/lib/validators";
+import { readJsonBody } from "@/lib/http";
 
 export async function POST(request: NextRequest) {
+  const retryAfter = checkRateLimit(`appt:${getClientIp(request)}`, 10, 60 * 60 * 1000);
+  if (retryAfter !== null) {
+    return NextResponse.json(
+      { error: "Too many appointment requests from your network. Please call us instead." },
+      { status: 429, headers: { "Retry-After": String(retryAfter) } }
+    );
+  }
+
   try {
-    const body = await request.json();
+    const body = await readJsonBody(request);
     const parsed = appointmentCreateSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -37,8 +47,12 @@ export async function POST(request: NextRequest) {
     );
   } catch (error) {
     console.error("Create appointment error:", error);
+    // Only surface the one known, user-actionable message; never internal errors.
+    const known = "Selected department does not exist";
     const message =
-      error instanceof Error ? error.message : "Failed to submit appointment";
+      error instanceof Error && error.message === known
+        ? known
+        : "We could not submit your request right now. Please try again or call us.";
     return NextResponse.json({ error: message }, { status: 400 });
   }
 }

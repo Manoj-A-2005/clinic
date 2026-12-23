@@ -8,3 +8,7 @@ data/
 *.tsbuildinfo
 next-env.d.ts
 
+.env.production
+
+# Database snapshots from `npm run db:backup`: never commit or bake into images
+backups/

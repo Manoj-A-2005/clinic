@@ -5,9 +5,14 @@ import type { AdminUser } from "./types";
 export const ADMIN_COOKIE_NAME = "clinic_admin_session";
 
 function getJwtSecret(): Uint8Array {
-  const secret =
-    process.env.JWT_SECRET ||
-    "clinic-care-fallback-dev-secret-change-me-in-production";
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    // Never fall back to a known value, in any environment.
+    throw new Error("JWT_SECRET is not set. Add it to the environment (.env.local or .env.production).");
+  }
+  if (secret.length < 32) {
+    throw new Error("JWT_SECRET must be at least 32 characters long.");
+  }
   return new TextEncoder().encode(secret);
 }
 

@@ -1,16 +1,11 @@
 "use client";
 
+import { DoctorPhoto } from "@/components/DoctorPhoto";
 import { useState } from "react";
-import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { Pencil, Plus, Trash2, Upload, X } from "lucide-react";
 import type { Department, Doctor } from "@/lib/types";
 import { AVAILABLE_ICON_NAMES, MedicalIcon } from "@/components/MedicalIcon";
 
-const PRESET_DOCTOR_PHOTOS = [
-  { label: "Female Cardiologist", url: "/images/doctor-1.jpg" },
-  { label: "Male Pediatrician", url: "/images/doctor-2.jpg" },
-  { label: "Female Orthopedic", url: "/images/doctor-3.jpg" },
-  { label: "Male Consultant", url: "/images/doctor-4.jpg" },
-];
 
 export function DoctorsDepartmentsTab({
   departments,
@@ -43,7 +38,8 @@ export function DoctorsDepartmentsTab({
   const [docQual, setDocQual] = useState("");
   const [docExp, setDocExp] = useState("8");
   const [docBio, setDocBio] = useState("");
-  const [docPhoto, setDocPhoto] = useState("/images/doctor-1.jpg");
+  const [docPhoto, setDocPhoto] = useState("");
+  const [photoUploading, setPhotoUploading] = useState(false);
   const [docDays, setDocDays] = useState("Mon – Sat");
   const [docHours, setDocHours] = useState("09:00 AM – 05:00 PM");
   const [docActive, setDocActive] = useState(true);
@@ -134,7 +130,7 @@ export function DoctorsDepartmentsTab({
     setDocQual("");
     setDocExp("8");
     setDocBio("");
-    setDocPhoto("/images/doctor-1.jpg");
+    setDocPhoto("");
     setDocDays("Mon – Sat");
     setDocHours("09:00 AM – 05:00 PM");
     setDocActive(true);
@@ -154,6 +150,29 @@ export function DoctorsDepartmentsTab({
     setDocHours(doc.consultation_hours);
     setDocActive(doc.is_active === 1);
     setDocModalOpen(true);
+  }
+
+  async function uploadDoctorPhoto(file: File) {
+    setPhotoUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        onNotify(data.error || "Failed to upload photo", true);
+        return;
+      }
+      setDocPhoto(data.url);
+      onNotify("Photo uploaded. Save the doctor to keep it.");
+    } catch {
+      onNotify("Network error while uploading photo", true);
+    } finally {
+      setPhotoUploading(false);
+    }
   }
 
   async function saveDoctor(e: React.FormEvent) {
@@ -307,8 +326,9 @@ export function DoctorsDepartmentsTab({
               key={doc.id}
               className="rounded-2xl bg-white border border-slate-200 p-4 flex gap-4 items-start"
             >
-              <img
+              <DoctorPhoto
                 src={doc.photo_url}
+                name={doc.name}
                 alt={doc.name}
                 className="h-20 w-20 rounded-2xl object-cover object-top shrink-0 bg-brand-50"
               />
@@ -606,30 +626,44 @@ export function DoctorsDepartmentsTab({
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
-                  Portrait Photo URL (or select preset)
+                  Portrait Photo
                 </label>
-                <input
-                  required
-                  value={docPhoto}
-                  onChange={(e) => setDocPhoto(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 mb-2"
-                />
-                <div className="flex flex-wrap gap-1.5">
-                  {PRESET_DOCTOR_PHOTOS.map((preset) => (
-                    <button
-                      key={preset.url}
-                      type="button"
-                      onClick={() => setDocPhoto(preset.url)}
-                      className={`text-xs px-2.5 py-1 rounded-lg border ${
-                        docPhoto === preset.url
-                          ? "bg-brand-50 border-brand-400 text-brand-700 font-semibold"
-                          : "border-slate-200 text-slate-600"
+                <div className="flex items-center gap-4 mb-2">
+                  <DoctorPhoto
+                    src={docPhoto}
+                    name={docName || "Doctor"}
+                    alt="Doctor photo preview"
+                    className="h-20 w-20 rounded-2xl object-cover object-top shrink-0 bg-brand-50 border border-slate-200"
+                  />
+                  <div className="space-y-2">
+                    <label
+                      className={`inline-flex items-center gap-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold px-4 py-2 text-sm cursor-pointer ${
+                        photoUploading ? "opacity-60 pointer-events-none" : ""
                       }`}
                     >
-                      {preset.label}
-                    </button>
-                  ))}
+                      <Upload className="h-4 w-4" />
+                      {photoUploading ? "Uploading..." : "Replace Photo"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        disabled={photoUploading}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (file) void uploadDoctorPhoto(file);
+                        }}
+                      />
+                    </label>
+                    <p className="text-xs text-slate-500">JPG, PNG or WebP, up to 3 MB.</p>
+                  </div>
                 </div>
+                <input
+                  value={docPhoto}
+                  onChange={(e) => setDocPhoto(e.target.value)}
+                  placeholder="Or enter an image URL"
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 mb-2"
+                />
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">
@@ -663,7 +697,7 @@ export function DoctorsDepartmentsTab({
               </button>
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || photoUploading}
                 className="px-5 py-2 rounded-xl bg-mint-600 text-white text-sm font-semibold"
               >
                 {saving ? "Saving..." : "Save Doctor"}

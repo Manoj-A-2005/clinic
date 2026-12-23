@@ -1,3 +1,5 @@
+import { getPageTextFn } from "@/lib/page-text-server";
+import { DoctorPhoto } from "@/components/DoctorPhoto";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -25,9 +27,16 @@ export const dynamic = "force-dynamic";
 
 export default function HomePage() {
   const settings = getSiteSettings();
+  const tx = getPageTextFn(settings);
   const departments = getDepartments(true);
   const doctors = getDoctors(true);
   const testimonials = getTestimonials(true);
+  const visibleStats = [
+    { value: settings.stat_patients, label: tx("home.stat_label_patients"), color: "text-brand-700" },
+    { value: settings.stat_doctors, label: tx("home.stat_label_reports"), color: "text-mint-600" },
+    { value: settings.stat_experience, label: tx("home.stat_label_hours"), color: "text-brand-700" },
+    { value: settings.stat_rating, label: tx("home.stat_label_rating"), color: "text-mint-600" },
+  ].filter((stat) => stat.value && stat.value.trim().length > 0);
 
   return (
     <div className="bg-white">
@@ -99,43 +108,25 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Stats Strip */}
-      <section className="relative z-10 -mt-8 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 rounded-2xl bg-white border border-slate-200/80 shadow-soft p-5 sm:p-7">
-          <div className="text-center sm:text-left sm:px-3">
-            <p className="text-2xl sm:text-3xl font-extrabold text-brand-700">
-              {settings.stat_patients}
-            </p>
-            <p className="text-xs sm:text-sm font-medium text-slate-600 mt-1">
-              Consultations & Lab Tests
-            </p>
+      {/* Stats Strip: shown only for stats the clinic has confirmed in admin settings */}
+      {visibleStats.length > 0 && (
+        <section className="relative z-10 -mt-8 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div
+            className="grid gap-4 rounded-2xl bg-white border border-slate-200/80 shadow-soft p-5 sm:p-7"
+            style={{ gridTemplateColumns: `repeat(${Math.min(visibleStats.length, 4)}, minmax(0, 1fr))` }}
+          >
+            {visibleStats.map((stat, i) => (
+              <div
+                key={stat.label}
+                className={`text-center sm:text-left sm:px-3 ${i > 0 ? "border-l border-slate-100" : ""}`}
+              >
+                <p className={`text-2xl sm:text-3xl font-extrabold ${stat.color}`}>{stat.value}</p>
+                <p className="text-xs sm:text-sm font-medium text-slate-600 mt-1">{stat.label}</p>
+              </div>
+            ))}
           </div>
-          <div className="text-center sm:text-left sm:px-3 border-l border-slate-100">
-            <p className="text-2xl sm:text-3xl font-extrabold text-mint-600">
-              {settings.stat_doctors}
-            </p>
-            <p className="text-xs sm:text-sm font-medium text-slate-600 mt-1">
-              Express Lab Reports
-            </p>
-          </div>
-          <div className="text-center sm:text-left sm:px-3 lg:border-l border-slate-100">
-            <p className="text-2xl sm:text-3xl font-extrabold text-brand-700">
-              {settings.stat_experience}
-            </p>
-            <p className="text-xs sm:text-sm font-medium text-slate-600 mt-1">
-              Open Daily (Home Pickup 6 AM)
-            </p>
-          </div>
-          <div className="text-center sm:text-left sm:px-3 border-l border-slate-100">
-            <p className="text-2xl sm:text-3xl font-extrabold text-mint-600">
-              {settings.stat_rating}
-            </p>
-            <p className="text-xs sm:text-sm font-medium text-slate-600 mt-1">
-              Verified Patient Rating
-            </p>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 2. About Us Section */}
       <section id="about" className="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -154,10 +145,10 @@ export default function HomePage() {
                   </div>
                   <div>
                     <p className="text-xs font-semibold text-slate-500 uppercase">
-                      Patient Promise
+                      {tx("home.patient_promise_label")}
                     </p>
                     <p className="text-sm font-bold text-slate-900">
-                      Minimal Wait Times & Personal Attention
+                      {tx("home.patient_promise_text")}
                     </p>
                   </div>
                 </div>
@@ -210,13 +201,13 @@ export default function HomePage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
             <div className="max-w-2xl space-y-3">
               <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-semibold bg-mint-100 text-mint-800">
-                Our Medical Services
+                {tx("home.services_eyebrow")}
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                Comprehensive Specialties Under One Roof
+                {tx("home.services_heading")}
               </h2>
               <p className="text-slate-600">
-                Personalized outpatient consultations, diagnostic imaging, and preventive health programs tailored to every age group.
+                {tx("home.services_intro")}
               </p>
             </div>
             <Link
@@ -276,13 +267,13 @@ export default function HomePage() {
       <section className="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto space-y-3 mb-12">
           <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-semibold bg-brand-50 text-brand-700">
-            Why Choose Us
+            {tx("home.why_eyebrow")}
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-            Healthcare Designed Around Your Comfort & Recovery
+            {tx("home.why_heading")}
           </h2>
           <p className="text-slate-600">
-            We combine clinical rigor with warm hospitality so patients feel heard, safe, and supported at every step.
+            {tx("home.why_intro")}
           </p>
         </div>
 
@@ -304,19 +295,20 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5. Doctors & Medical Team */}
+      {/* 5. Doctors & Medical Team (hidden until doctors are added in admin) */}
+      {doctors.length > 0 && (
       <section id="doctors" className="py-16 sm:py-24 bg-slate-50 border-y border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
             <div className="max-w-2xl space-y-3">
               <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-semibold bg-brand-100 text-brand-800">
-                Doctors & Medical Team
+                {tx("home.doctors_eyebrow")}
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                Meet Our Dedicated Specialists
+                {tx("home.doctors_heading")}
               </h2>
               <p className="text-slate-600">
-                Consult directly with experienced physicians who take the time to listen and tailor treatments for you.
+                {tx("home.doctors_intro")}
               </p>
             </div>
             <Link
@@ -336,8 +328,9 @@ export default function HomePage() {
               >
                 <div>
                   <div className="aspect-[4/4] bg-brand-50 overflow-hidden relative">
-                    <img
+                    <DoctorPhoto
                       src={doc.photo_url}
+                      name={doc.name}
                       alt={`${doc.name} - ${doc.specialty}`}
                       className="w-full h-full object-cover object-top"
                     />
@@ -379,15 +372,17 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
-      {/* 6. Patient Testimonials */}
+      {/* 6. Patient Testimonials (hidden until real testimonials are added in admin) */}
+      {testimonials.length > 0 && (
       <section className="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto space-y-3 mb-12">
           <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-semibold bg-mint-100 text-mint-800">
-            Patient Stories
+            {tx("home.testimonials_eyebrow")}
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-            Trusted by Families Across Our Community
+            {tx("home.testimonials_heading")}
           </h2>
         </div>
 
@@ -418,16 +413,17 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+      )}
 
       {/* 7. Appointment Banner CTA */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
         <div className="rounded-3xl bg-gradient-to-r from-brand-800 via-brand-700 to-mint-700 text-white p-8 sm:p-12 shadow-soft flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Need a Consultation Today? Book Your Visit in Minutes.
+              {tx("home.cta_heading")}
             </h2>
             <p className="text-brand-100 text-sm sm:text-base">
-              Choose your preferred department, specialist doctor, and convenient time slot online — no long phone queues.
+              {tx("home.cta_text")}
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto shrink-0">

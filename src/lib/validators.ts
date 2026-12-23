@@ -1,5 +1,30 @@
 import { z } from "zod";
 
+// Friendly message for missing required fields instead of Zod's default wording.
+z.config({
+  customError: (issue) =>
+    issue.input === undefined ? "This field is required" : undefined,
+});
+
+/** Empty string or an https:// URL. Used for social links and map embeds. */
+const optionalHttpsUrl = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .refine((v) => v === "" || /^https:\/\/[^\s"'<>]+$/i.test(v), "Must be an https:// link");
+
+/** GA4 (G-XXXXXXX) or legacy Universal Analytics (UA-123-4). Empty disables analytics. */
+const gaIdPattern = /^(G-[A-Z0-9]{4,20}|UA-\d{4,12}(-\d{1,4})?)$/;
+
+/** Accepts only real calendar dates in YYYY-MM-DD form (rejects 2026-13-45). */
+function isRealCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
 export const appointmentCreateSchema = z.object({
   patient_name: z
     .string()
@@ -7,12 +32,12 @@ export const appointmentCreateSchema = z.object({
     .min(2, "Patient name must be at least 2 characters")
     .max(100, "Patient name is too long"),
   age: z.coerce
-    .number({ invalid_type_error: "Please enter a valid age" })
+    .number({ error: "Please enter a valid age" })
     .int("Age must be a whole number")
     .min(0, "Age cannot be negative")
     .max(120, "Please enter a valid age (0–120)"),
   gender: z.enum(["Male", "Female", "Other", "Prefer not to say"], {
-    errorMap: () => ({ message: "Please select a gender" }),
+    error: "Please select a gender",
   }),
   mobile_number: z
     .string()
@@ -26,7 +51,7 @@ export const appointmentCreateSchema = z.object({
     .email("Enter a valid email address")
     .max(120, "Email address is too long"),
   department_id: z.coerce
-    .number({ invalid_type_error: "Please select a department" })
+    .number({ error: "Please select a department" })
     .int()
     .positive("Please select a department"),
   doctor_id: z.preprocess(
@@ -36,7 +61,7 @@ export const appointmentCreateSchema = z.object({
   preferred_date: z
     .string()
     .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Please choose a valid appointment date"),
+    .refine(isRealCalendarDate, "Please choose a valid appointment date"),
   preferred_time: z
     .string()
     .trim()
@@ -76,7 +101,7 @@ export const doctorSchema = z.object({
   qualification: z.string().trim().min(2, "Qualification is required").max(150),
   experience_years: z.coerce.number().int().min(0).max(70),
   bio: z.string().trim().min(10, "Doctor bio is required").max(1500),
-  photo_url: z.string().trim().min(1).max(500).default("/images/doctor-1.jpg"),
+  photo_url: z.string().trim().max(500).default(""),
   consultation_days: z.string().trim().min(2).max(100).default("Mon - Sat"),
   consultation_hours: z.string().trim().min(2).max(100).default("09:00 AM - 05:00 PM"),
   is_active: z.boolean().default(true),
@@ -128,14 +153,38 @@ export const siteSettingsUpdateSchema = z.object({
   working_hours_saturday: z.string().trim().max(120).optional(),
   working_hours_sunday: z.string().trim().max(120).optional(),
   maps_query: z.string().trim().max(250).optional(),
-  maps_embed_url: z.string().trim().max(1000).optional(),
+  maps_embed_url: optionalHttpsUrl(1000).optional(),
   seo_title: z.string().trim().max(160).optional(),
   seo_description: z.string().trim().max(320).optional(),
   seo_keywords: z.string().trim().max(500).optional(),
-  google_analytics_id: z.string().trim().max(60).optional(),
-  google_search_console_id: z.string().trim().max(120).optional(),
-  facebook_url: z.string().trim().max(300).optional(),
-  instagram_url: z.string().trim().max(300).optional(),
-  linkedin_url: z.string().trim().max(300).optional(),
-  twitter_url: z.string().trim().max(300).optional(),
+  google_analytics_id: z
+    .string()
+    .trim()
+    .max(30)
+    .refine((v) => v === "" || gaIdPattern.test(v), "Enter a valid Google Analytics ID (G-XXXXXXX)")
+    .optional(),
+  google_search_console_id: z
+    .string()
+    .trim()
+    .max(120)
+    .regex(/^[A-Za-z0-9_-]*$/, "Enter only the verification code")
+    .optional(),
+  facebook_url: optionalHttpsUrl(300).optional(),
+  instagram_url: optionalHttpsUrl(300).optional(),
+  linkedin_url: optionalHttpsUrl(300).optional(),
+  twitter_url: optionalHttpsUrl(300).optional(),
 });
+
+export const adminPasswordChangeSchema = z
+  .object({
+    current_password: z.string().min(1, "Enter your current password"),
+    new_password: z
+      .string()
+      .min(10, "New password must be at least 10 characters")
+      .max(200, "New password is too long"),
+    confirm_password: z.string(),
+  })
+  .refine((d) => d.new_password === d.confirm_password, {
+    message: "New passwords do not match",
+    path: ["confirm_password"],
+  });

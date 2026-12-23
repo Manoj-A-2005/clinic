@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   Clock,
@@ -16,9 +17,11 @@ import { getWhatsAppUrl } from "@/lib/seo";
 export function Footer({
   settings,
   departments,
+  footerDescription,
 }: {
   settings: SiteSettings;
   departments: Department[];
+  footerDescription: string;
 }) {
   const pathname = usePathname();
   if (pathname?.startsWith("/admin")) {
@@ -39,18 +42,13 @@ export function Footer({
           {/* Brand Column */}
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-brand-500 to-mint-500 flex items-center justify-center text-white">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  className="h-5 w-5"
-                  aria-hidden="true"
-                >
-                  <path d="M12 5v14M5 12h14" strokeLinecap="round" />
-                </svg>
-              </div>
+              <Image
+                src="/images/rdc-logo.png"
+                alt=""
+                width={443}
+                height={177}
+                className="h-11 w-auto shrink-0"
+              />
               <div>
                 <p className="font-bold text-white text-lg">
                   {settings.logo_text || settings.clinic_name}
@@ -59,8 +57,7 @@ export function Footer({
               </div>
             </div>
             <p className="text-sm text-slate-400 leading-relaxed">
-              {settings.clinic_name} delivers compassionate, evidence-based medical care,
-              preventive diagnostics, and specialist consultations for individuals and families.
+              {footerDescription}
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
               {socialLinks.map((social) => (

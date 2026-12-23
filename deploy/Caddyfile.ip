@@ -1,0 +1,7 @@
+:80 {
+	encode zstd gzip
+	reverse_proxy clinic:3000
+	request_body {
+		max_size 4MB
+	}
+}

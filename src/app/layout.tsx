@@ -6,6 +6,7 @@ import { buildMedicalClinicJsonLd, buildPageMetadata } from "@/lib/seo";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { FloatingWhatsApp } from "@/components/FloatingWhatsApp";
+import { getPageTextFn } from "@/lib/page-text-server";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,9 @@ export default function RootLayout({
   const departments = getDepartments(true);
   const jsonLd = buildMedicalClinicJsonLd(settings);
   const gaId = settings.google_analytics_id?.trim();
+  const tx = getPageTextFn(settings);
+  // Escape "<" so admin-entered text can never close the <script> tag early.
+  const jsonLdHtml = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
 
   return (
     <html lang="en">
@@ -38,7 +42,7 @@ export default function RootLayout({
                 window.dataLayer = window.dataLayer || [];
                 function gtag(){dataLayer.push(arguments);}
                 gtag('js', new Date());
-                gtag('config', '${gaId}');
+                gtag('config', ${JSON.stringify(gaId).replace(/</g, "\\u003c")});
               `}
             </Script>
           </>
@@ -46,12 +50,12 @@ export default function RootLayout({
 
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdHtml }}
         />
 
         <Navbar settings={settings} />
         <main className="flex-1">{children}</main>
-        <Footer settings={settings} departments={departments} />
+        <Footer settings={settings} departments={departments} footerDescription={tx("footer.description")} />
         <FloatingWhatsApp
           whatsappNumber={settings.whatsapp_number}
           clinicName={settings.clinic_name}

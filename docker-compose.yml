@@ -1,0 +1,22 @@
+services:
+  clinic:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    # Create this file from .env.production.example before the first start.
+    # required: false lets `docker compose config` and builds work before it exists; the
+    # app refuses to start without JWT_SECRET (and ADMIN_PASSWORD on first run).
+    env_file:
+      - path: .env.production
+        required: false
+    environment:
+      DATABASE_PATH: /app/data/clinic.db
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - clinic-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  clinic-data:

@@ -1,3 +1,4 @@
+import { getPageTextFn } from "@/lib/page-text-server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarCheck, CheckCircle2 } from "lucide-react";
@@ -9,8 +10,9 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = getSiteSettings();
+  const tx = getPageTextFn(settings);
   return buildPageMetadata(settings, {
-    title: "Medical Services & Departments",
+    title: tx("services.title"),
     description: `Explore specialized medical departments and diagnostic services at ${settings.clinic_name}.`,
     path: "/services",
   });
@@ -18,6 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function ServicesPage() {
   const settings = getSiteSettings();
+  const tx = getPageTextFn(settings);
   const departments = getDepartments(true);
 
   return (
@@ -26,13 +29,13 @@ export default function ServicesPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-4">
             <span className="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-semibold bg-mint-100 text-mint-800">
-              Clinical Departments
+              {tx("services.eyebrow")}
             </span>
             <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
-              Our Medical Services & Specialties
+              {tx("services.heading")}
             </h1>
             <p className="text-base sm:text-lg text-slate-600">
-              Comprehensive primary care, specialty clinics, and on-site diagnostic services tailored for accurate diagnosis and faster recovery.
+              {tx("services.intro")}
             </p>
           </div>
         </div>
@@ -53,7 +56,7 @@ export default function ServicesPage() {
                   <div>
                     <h2 className="text-2xl font-bold text-slate-900">{dept.name}</h2>
                     <p className="text-xs font-semibold text-mint-700 uppercase tracking-wide">
-                      Specialized Care Unit
+                      {tx("services.card_label")}
                     </p>
                   </div>
                 </div>
@@ -63,7 +66,7 @@ export default function ServicesPage() {
                 {dept.features.length > 0 && (
                   <div className="pt-2">
                     <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
-                      Key Procedures & Care Highlights
+                      {tx("services.features_label")}
                     </p>
                     <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {dept.features.map((feature) => (

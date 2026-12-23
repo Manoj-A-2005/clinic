@@ -14,7 +14,6 @@ import type {
 } from "./types";
 
 declare global {
-  // eslint-disable-next-line no-var
   var __clinicDb: DatabaseSync | undefined;
 }
 
@@ -175,6 +174,12 @@ function initializeSchema(db: DatabaseSync): void {
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS page_texts (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_appointments_status ON appointments(status);
     CREATE INDEX IF NOT EXISTS idx_appointments_date ON appointments(preferred_date);
     CREATE INDEX IF NOT EXISTS idx_doctors_dept ON doctors(department_id);
@@ -182,28 +187,18 @@ function initializeSchema(db: DatabaseSync): void {
 }
 
 function seedDatabase(db: DatabaseSync): void {
-  const existingSettings = db
-    .prepare("SELECT clinic_name FROM site_settings WHERE id = 1")
-    .get() as { clinic_name?: string } | undefined;
-
-  if (existingSettings?.clinic_name === "NovaCare Multispecialty Clinic & Hospital") {
-    db.exec(`
-      DELETE FROM appointments;
-      DELETE FROM doctors;
-      DELETE FROM departments;
-      DELETE FROM testimonials;
-      DELETE FROM site_settings;
-      DELETE FROM admins WHERE email = 'admin@novacareclinic.com';
-    `);
-  }
-
   const adminCountRow = db.prepare("SELECT COUNT(*) as count FROM admins").get() as {
     count: number;
   };
   if (adminCountRow.count === 0) {
     const adminEmail = process.env.ADMIN_EMAIL || "admin@ramdevclinic.in";
-    const adminPassword = process.env.ADMIN_PASSWORD || "Admin@12345";
-    const passwordHash = bcrypt.hashSync(adminPassword, 10);
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    // No built-in default password, in any environment: the first start must be given one.
+    if (!adminPassword || adminPassword.length < 10) {
+      throw new Error("ADMIN_PASSWORD (at least 10 characters) must be set before the first start");
+    }
+    const effectivePassword = adminPassword;
+    const passwordHash = bcrypt.hashSync(effectivePassword, 10);
     db.prepare(
       "INSERT INTO admins (name, email, password_hash, role) VALUES (?, ?, ?, ?)"
     ).run("Ramdev Clinic Admin", adminEmail.toLowerCase(), passwordHash, "admin");
@@ -274,15 +269,15 @@ function seedDatabase(db: DatabaseSync): void {
       "Ramdev Clinic & Diagnostic Centre",
       "Clinic Consultations • Lab Testing • Express 4-Hour Reports",
       "Ramdev Clinic",
-      "5.0 ★ Rated Clinic & Diagnostic Centre • Electronic City Phase I",
+      "Clinic & Diagnostic Centre • Electronic City Phase I",
       "Trusted Clinic Care & Express Lab Diagnostics in Bengaluru",
       "Located in Neeladri Nagar, Electronic City Phase I. Open daily from 7:30 AM to 11:00 PM with sample collection from 6:00 AM, free home blood collection, and express 4-hour reports on WhatsApp.",
       "Book Appointment / Home Collection",
       "/images/hero-clinic.jpg",
-      "10,000+",
+      "",
       "4 Hours",
       "6 AM – 11 PM",
-      "5.0 ★ (11 Reviews)",
+      "",
       "Fast, Accurate Diagnostics & Compassionate Care in Electronic City",
       "About Ramdev Clinic & Diagnostic Centre",
       "Situated at Shop No. 2, 39 & 40, 16th Cross Road, Neeladri Nagar, Electronic City Phase I, Doddathoguru, Bengaluru, Ramdev Clinic & Diagnostic Centre brings together experienced doctor consultations and reliable laboratory blood testing under one roof. Enjoy early-morning home sample collection from 6:00 AM and express WhatsApp report delivery within 4 hours.",
@@ -305,10 +300,10 @@ function seedDatabase(db: DatabaseSync): void {
       "Ramdev Clinic and Diagnostic Centre, clinic in Neeladri Nagar, diagnostic centre Electronic City Phase 1, blood test Doddathoguru Bengaluru 560100, free home blood collection Electronic City, express lab reports WhatsApp, 097316 59799",
       "",
       "",
-      "https://facebook.com",
-      "https://instagram.com",
-      "https://linkedin.com",
-      "https://x.com"
+      "",
+      "",
+      "",
+      ""
     );
   }
 
@@ -421,90 +416,10 @@ function seedDatabase(db: DatabaseSync): void {
     }
   }
 
-  const docCount = db.prepare("SELECT COUNT(*) as count FROM doctors").get() as {
-    count: number;
-  };
-  if (docCount.count === 0) {
-    const deptRows = db.prepare("SELECT id, name FROM departments").all() as Array<{
-      id: number;
-      name: string;
-    }>;
-    const deptMap = new Map(deptRows.map((d) => [d.name, d.id]));
-
-    const seedDoctors = [
-      {
-        name: "Dr. Ananya Sharma, MD",
-        specialty: "Consultant Physician & Diabetologist",
-        department_id: deptMap.get("Diabetes, Thyroid & Cardiac Care") ?? null,
-        qualification: "MBBS, MD (General Medicine)",
-        experience_years: 12,
-        bio: "Specializes in diabetes, thyroid disorders, hypertension, and preventive cardiac risk care with clear, practical lifestyle guidance.",
-        photo_url: "/images/doctor-1.jpg",
-        consultation_days: "Mon – Sun",
-        consultation_hours: "09:00 AM – 02:00 PM & 05:30 PM – 09:30 PM",
-      },
-      {
-        name: "Dr. Rajesh Kulkarni, MBBS",
-        specialty: "Senior General Physician",
-        department_id: deptMap.get("General Physician & Consultations") ?? null,
-        qualification: "MBBS, Fellowship in Family Medicine",
-        experience_years: 15,
-        bio: "Trusted neighborhood family physician in Electronic City treating acute fevers, infections, allergies, and chronic conditions with attentive care.",
-        photo_url: "/images/doctor-2.jpg",
-        consultation_days: "Daily (Mon – Sun)",
-        consultation_hours: "07:30 AM – 01:30 PM & 05:00 PM – 11:00 PM",
-      },
-      {
-        name: "Dr. Priya Nair, MD",
-        specialty: "Lead Pathologist & Lab Director",
-        department_id: deptMap.get("Pathology & Blood Testing Lab") ?? null,
-        qualification: "MBBS, MD (Pathology)",
-        experience_years: 10,
-        bio: "Oversees clinical pathology quality control, automated hematology, biochemistry panels, and rapid 4-hour express lab reporting.",
-        photo_url: "/images/doctor-3.jpg",
-        consultation_days: "Mon – Sat",
-        consultation_hours: "07:30 AM – 06:00 PM",
-      },
-      {
-        name: "Dr. Karthik Reddy, MD",
-        specialty: "Preventive Care & Family Specialist",
-        department_id: deptMap.get("Preventive Health Checkups") ?? null,
-        qualification: "MBBS, MD (Community & Family Care)",
-        experience_years: 9,
-        bio: "Guides executive health checkups, senior wellness evaluations, nutritional deficiency care, and post-lab diagnostic counseling.",
-        photo_url: "/images/doctor-4.jpg",
-        consultation_days: "Mon – Sun",
-        consultation_hours: "10:00 AM – 08:00 PM",
-      },
-    ];
-
-    const insertDoc = db.prepare(`
-      INSERT INTO doctors (
-        name, slug, specialty, department_id, qualification,
-        experience_years, bio, photo_url, consultation_days, consultation_hours, is_active
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
-    `);
-
-    for (const doc of seedDoctors) {
-      insertDoc.run(
-        doc.name,
-        slugify(doc.name),
-        doc.specialty,
-        doc.department_id,
-        doc.qualification,
-        doc.experience_years,
-        doc.bio,
-        doc.photo_url,
-        doc.consultation_days,
-        doc.consultation_hours
-      );
-    }
-  }
-
   const testCount = db.prepare("SELECT COUNT(*) as count FROM testimonials").get() as {
     count: number;
   };
-  if (testCount.count === 0) {
+  if (testCount.count === 0 && process.env.SEED_DEMO_DATA === "true") {
     const seedTestimonials = [
       {
         patient_name: "Suresh Babu",
@@ -548,7 +463,8 @@ function seedDatabase(db: DatabaseSync): void {
   const apptCount = db.prepare("SELECT COUNT(*) as count FROM appointments").get() as {
     count: number;
   };
-  if (apptCount.count === 0) {
+  // Fake demo patients are only seeded when explicitly requested (never in production).
+  if (apptCount.count === 0 && process.env.SEED_DEMO_DATA === "true") {
     const depts = db.prepare("SELECT id, name FROM departments").all() as Array<{
       id: number;
       name: string;
@@ -1326,4 +1242,51 @@ export function verifyAdminCredentials(
     email: String(row.email),
     role: String(row.role),
   };
+}
+
+export function changeAdminPassword(
+  adminId: number,
+  currentPassword: string,
+  newPassword: string
+): boolean {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT password_hash FROM admins WHERE id = ?")
+    .get(adminId) as { password_hash: string } | undefined;
+  if (!row) return false;
+  if (!bcrypt.compareSync(currentPassword, row.password_hash)) return false;
+
+  const hash = bcrypt.hashSync(newPassword, 12);
+  db.prepare("UPDATE admins SET password_hash = ? WHERE id = ?").run(hash, adminId);
+  return true;
+}
+
+/** Admin overrides for editable page text. Missing keys mean "use the default". */
+export function getPageTextOverrides(): Record<string, string> {
+  const db = getDb();
+  const rows = db.prepare("SELECT key, value FROM page_texts").all() as Array<{
+    key: string;
+    value: string;
+  }>;
+  return Object.fromEntries(rows.map((r) => [r.key, String(r.value)]));
+}
+
+/** Saves overrides. Callers must validate keys against PAGE_TEXT_KEYS first. Empty value clears the override. */
+export function updatePageTexts(patch: Record<string, string>): void {
+  const db = getDb();
+  const upsert = db.prepare(
+    "INSERT INTO page_texts (key, value, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"
+  );
+  const clear = db.prepare("DELETE FROM page_texts WHERE key = ?");
+  db.exec("BEGIN");
+  try {
+    for (const [key, value] of Object.entries(patch)) {
+      if (value.trim().length === 0) clear.run(key);
+      else upsert.run(key, value);
+    }
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
 }

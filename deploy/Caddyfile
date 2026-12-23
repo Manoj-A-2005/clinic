@@ -1,0 +1,13 @@
+# Caddy terminates HTTPS (certificates are issued and renewed automatically)
+# and forwards only to the app container. The app port is never published.
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy clinic:3000
+	request_body {
+		max_size 4MB
+	}
+}
+
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}

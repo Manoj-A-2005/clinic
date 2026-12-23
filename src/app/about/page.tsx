@@ -1,3 +1,4 @@
+import { getPageTextFn } from "@/lib/page-text-server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarCheck, CheckCircle2, HeartHandshake } from "lucide-react";
@@ -9,8 +10,9 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = getSiteSettings();
+  const tx = getPageTextFn(settings);
   return buildPageMetadata(settings, {
-    title: "About Our Clinic & Hospital",
+    title: tx("about.title"),
     description: settings.about_description,
     path: "/about",
   });
@@ -18,6 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function AboutPage() {
   const settings = getSiteSettings();
+  const tx = getPageTextFn(settings);
 
   return (
     <div className="bg-white">
@@ -49,24 +52,24 @@ export default function AboutPage() {
           <div className="lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 text-mint-700 font-semibold text-sm">
               <HeartHandshake className="h-5 w-5" />
-              Our Clinical Philosophy
+              {tx("about.philosophy_eyebrow")}
             </div>
             <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
-              Patient Safety, Transparency & Modern Diagnostics
+              {tx("about.philosophy_heading")}
             </h2>
             <p className="text-slate-600 leading-relaxed">{settings.about_mission}</p>
             <ul className="space-y-3 text-sm text-slate-700">
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="h-4 w-4 text-mint-600 shrink-0" />
-                Strict clinical hygiene, infection control, and sterile procedure suites
+                {tx("about.point_1")}
               </li>
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="h-4 w-4 text-mint-600 shrink-0" />
-                Digital patient records and streamlined online appointment scheduling
+                {tx("about.point_2")}
               </li>
               <li className="flex items-center gap-2.5">
                 <CheckCircle2 className="h-4 w-4 text-mint-600 shrink-0" />
-                Coordinated referrals between family physicians, specialists, and diagnostics
+                {tx("about.point_3")}
               </li>
             </ul>
             <Link
@@ -83,7 +86,7 @@ export default function AboutPage() {
       <section className="py-16 bg-slate-50 border-t border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-8 text-center">
-            Why Families Trust {settings.logo_text}
+            {tx("about.why_heading")}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {settings.why_choose_us.map((item) => (

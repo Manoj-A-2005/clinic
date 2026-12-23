@@ -10,10 +10,12 @@ import {
   Clock,
   ExternalLink,
   FileText,
-  Globe,
   LayoutDashboard,
   Loader2,
   LogOut,
+  Globe,
+  KeyRound,
+  Type,
   MapPin,
   Stethoscope,
   Users,
@@ -33,9 +35,11 @@ import { AppointmentsTab } from "./AppointmentsTab";
 import { DoctorsDepartmentsTab } from "./DoctorsDepartmentsTab";
 import {
   ContactMapsTab,
-  SeoMarketingTab,
   WebsiteContentTab,
 } from "./SettingsTabs";
+import { SiteImagesSeoTab } from "./SiteImagesSeoTab";
+import { PageTextTab } from "./PageTextTab";
+import { AccountPasswordTab } from "./AccountPasswordTab";
 
 type AdminTabId =
   | "overview"
@@ -43,7 +47,9 @@ type AdminTabId =
   | "doctors"
   | "content"
   | "contact"
-  | "seo";
+  | "seo"
+  | "pagetext"
+  | "account";
 
 const TABS: Array<{ id: AdminTabId; label: string; icon: typeof LayoutDashboard }> = [
   { id: "overview", label: "Dashboard & Analytics", icon: LayoutDashboard },
@@ -51,7 +57,9 @@ const TABS: Array<{ id: AdminTabId; label: string; icon: typeof LayoutDashboard 
   { id: "doctors", label: "Doctors & Departments", icon: Stethoscope },
   { id: "content", label: "Website Content", icon: FileText },
   { id: "contact", label: "Contact & Maps", icon: MapPin },
-  { id: "seo", label: "SEO & Marketing", icon: Globe },
+  { id: "seo", label: "Images, SEO & Social", icon: Globe },
+  { id: "pagetext", label: "Page Text", icon: Type },
+  { id: "account", label: "Change Password", icon: KeyRound },
 ];
 
 export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
@@ -545,10 +553,15 @@ export function AdminDashboardClient({ admin }: { admin: AdminUser }) {
             />
           )}
 
+          {activeTab === "pagetext" && <PageTextTab onNotify={notify} />}
+
+          {activeTab === "account" && <AccountPasswordTab onNotify={notify} />}
+
           {activeTab === "seo" && (
-            <SeoMarketingTab
+            <SiteImagesSeoTab
               settings={settings}
               onSaveSettings={handleSaveSettings}
+              onNotify={notify}
             />
           )}
         </div>
